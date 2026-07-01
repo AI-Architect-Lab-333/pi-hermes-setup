@@ -1,0 +1,13 @@
+# Secrets
+.env
+*.key
+*.txt
+openrouter_key*
+anthropic_key*
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
