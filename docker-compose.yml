@@ -1,5 +1,3 @@
-﻿version: '3.8'
-
 services:
   pi-agent:
     build: .
@@ -16,7 +14,7 @@ services:
     volumes:
       - .:/workspace
       - ~/.ssh:/root/.ssh
-      - ./ .env:/workspace/.env:ro   # <-- Important : on monte le .env
+      - ./.env:/workspace/.env:ro   # <-- important: mount the .env
     environment:
       - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}

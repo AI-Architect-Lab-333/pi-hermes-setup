@@ -1,180 +1,125 @@
-\# Pi Agent + Hermes : Setup Contrôleur / Contrôlé (Mixture of Agents)
+# Pi Agent + Hermes: a controller/controlled setup (Mixture of Agents)
 
+This repository documents my setup, inspired by **David Ondrej**'s recent videos:
 
+- **Hermes Agent** running on a remote VPS
+- **Pi Agent** running locally on Windows 11 Pro, supervising and driving Hermes through tmux + SSH
 
-Ce repository documente mon setup inspiré des vidéos récentes de \*\*David Ondrej\*\* :
+---
 
-\- \*\*Hermes Agent\*\* tournant sur un VPS distant
+## Architecture
 
-\- \*\*Pi Agent\*\* tournant localement sur Windows 11 Pro qui supervise et pilote Hermes via tmux + SSH
+- **Hermes** → Ubuntu VPS (tmux session `hermes`)
+- **Pi Agent** → Docker on Windows 11 Pro
+- Connection: SSH with a dedicated key + Tailscale
+- Mixture of Agents configured with a strong aggregator + several reference models
 
+---
 
+## Project structure (Windows)
 
-\---
-
-
-
-\## Architecture
-
-
-
-\- \*\*Hermes\*\* → VPS Ubuntu (session tmux `hermes`)
-
-\- \*\*Pi Agent\*\* → Docker sur Windows 11 Pro
-
-\- Connexion : SSH avec clé dédiée + Tailscale
-
-\- Mixture of Agents configuré avec un aggregator puissant + plusieurs modèles de référence
-
-
-
-\---
-
-
-
-\## Structure du projet (Windows)
-
-C:\\Agents
-
+```
+C:\Agents
 └── Pi-Agent/
+    ├── Dockerfile
+    ├── docker-compose.yml
+    └── .env                 # ← never committed
+```
 
-├── Dockerfile
+---
 
-├── docker-compose.yml
+## Main commands
 
-└── .env                 # ← Jamais commité
-
-text---
-
-
-
-\## Commandes principales
-
-
-
-\### 1. Démarrer Pi Agent (Windows)
-
-
+### 1. Start Pi Agent (Windows)
 
 ```powershell
-
-cd C:\\Agents\\Pi-Agent
-
-
-
+cd C:\Agents\Pi-Agent
 docker compose down
-
 docker compose up --build -d
-
 docker compose exec pi-agent bash
+```
 
-Puis dans le container :
+Then, inside the container:
 
-Bashpi
+```bash
+pi
+```
 
-2\. Sur le VPS (Hermes)
+### 2. On the VPS (Hermes)
 
-Bashtmux new -s hermes
-
+```bash
+tmux new -s hermes
 hermes
+```
 
-3\. Contrôle distant (depuis Pi Agent)
+### 3. Remote control (from Pi Agent)
 
-Bash# Lire l'état actuel
+```bash
+# Read the current state
+ssh -i ~/.ssh/pi_id_ed25519 user@vps-ip "tmux capture-pane -t hermes -p -S -300"
 
-ssh -i \~/.ssh/pi\_id\_ed25519 user@vps-ip "tmux capture-pane -t hermes -p -S -300"
+# Send a command
+ssh -i ~/.ssh/pi_id_ed25519 user@vps-ip 'tmux send-keys -t hermes "your command" Enter'
+```
 
+---
 
+## Mixture of Agents configuration
 
-\# Envoyer une commande
+File on the VPS: `~/.hermes/config.yaml`
 
-ssh -i \~/.ssh/pi\_id\_ed25519 user@vps-ip 'tmux send-keys -t hermes "ta commande" Enter'
+Recommended preset example:
 
+```yaml
+moa:
+  default_preset: default
+  presets:
+    default:
+      reference_models:
+        - provider: xai-oauth
+          model: grok-4
+        - provider: openrouter
+          model: google/gemini-2.5-pro
+        - provider: openrouter
+          model: deepseek/deepseek-r1
+      aggregator:
+        provider: anthropic
+        model: claude-opus-4.8
+      enabled: true
+```
 
+Enable it in Hermes:
 
-Configuration Mixture of Agents
+```
+/model moa:default
+```
 
-Fichier sur le VPS : \~/.hermes/config.yaml
+### Swapping models easily
 
-Exemple de preset recommandé :
+You can edit the `default` preset at any time to:
 
-YAMLmoa:
+- use cheaper open-source models (Qwen2.5, Deepseek R1, Llama-4, etc.)
+- create several presets (`fast`, `creative`, `coding`, `cheap`)
 
-&#x20; default\_preset: default
+The change is just a matter of editing `config.yaml` and re-running `/model moa:default`.
 
-&#x20; presets:
+---
 
-&#x20;   default:
+## Security
 
-&#x20;     reference\_models:
+- Dedicated SSH key for Pi Agent
+- `.env` never committed to GitHub
+- API keys loaded through Docker environment variables
+- Strict permissions on the SSH keys
 
-&#x20;       - provider: xai-oauth
+---
 
-&#x20;         model: grok-4
+## License
 
-&#x20;       - provider: openrouter
+Unlicense — see the [LICENSE](LICENSE) file.
 
-&#x20;         model: google/gemini-2.5-pro
+This document is placed in the public domain. The author declines all responsibility regarding the use of this content.
 
-&#x20;       - provider: openrouter
+---
 
-&#x20;         model: deepseek/deepseek-r1
-
-&#x20;     aggregator:
-
-&#x20;       provider: anthropic
-
-&#x20;       model: claude-opus-4.8
-
-&#x20;     enabled: true
-
-Activer dans Hermes :
-
-text/model moa:default
-
-
-
-Changer les modèles facilement
-
-Tu peux modifier le preset default à tout moment pour :
-
-
-
-Utiliser des modèles open-source moins chers (Qwen2.5, Deepseek R1, Llama-4, etc.)
-
-Créer plusieurs presets (fast, creative, coding, cheap)
-
-
-
-Le changement se fait simplement en éditant config.yaml et en relançant /model moa:default.
-
-
-
-Sécurité
-
-
-
-Clé SSH dédiée pour Pi Agent
-
-.env jamais commité sur GitHub
-
-Clés API chargées via variables d’environnement Docker
-
-Permissions strictes sur les clés SSH
-
-
-
-
-
-License
-
-Unlicense — Voir le fichier LICENSE
-
-Ce document est mis dans le domaine public. L’auteur décline toute responsabilité concernant l’utilisation de ce contenu.
-
-
-
-
-
-Dernière mise à jour : Juillet 2026
-
+*Last updated: July 2026*
